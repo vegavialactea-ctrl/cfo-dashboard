@@ -30,8 +30,8 @@ async function commit(rows,restore=false){
     }
   })
 }
-async function saveTask(t){
-  return commit([{...t,id:t.id||crypto.randomUUID(),rev:t.rev+1,stamp:new Date().toISOString()}])
+async function saveTask({comment:previous,...t},comment){
+  return commit([{...t,...(comment?{comment}:{}),id:t.id||crypto.randomUUID(),rev:t.rev+1,stamp:new Date().toISOString()}])
 }
 async function getTasks(){
   const latest=new Map()
@@ -56,7 +56,7 @@ async function restore(input){
     const {kadry24,events}=JSON.parse(await file.text())
     const keys=Object.keys(fresh()).concat(['id','stamp'])
     if(kadry24!==1||!Array.isArray(events)||!events.every(t=>
-      (Object.keys(t).length===keys.length||(t.deleted===true&&Object.keys(t).length===keys.length+1))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
+      Object.keys(t).every(k=>keys.includes(k)||(k==='deleted'&&t.deleted===true)||(k==='comment'&&typeof t.comment==='string'&&t.comment.length<=4000))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
       /^[a-f0-9-]{36}$/.test(t.id)&&[...dirs,...oldAreas].includes(t.area)&&(!t.date||/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isFinite(+day(t.date)))&&Number.isFinite(Date.parse(t.stamp))
     ))throw Error()
     if(!confirm('Добавить записи из копии? Версий в файле: '+events.length+'. Текущие записи сохранятся.'))return

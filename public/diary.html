@@ -14,6 +14,20 @@ nav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px}nav button{font-size:14p
 h1{font-size:28px}.quick svg{color:#0f837c}
 @media(max-width:850px){#areas{float:none;margin:0 0 16px;max-width:none}nav button{font-size:13px;padding:8px 6px}nav svg{display:none}.tools select{max-width:130px}details div{left:0;right:auto}.top{align-items:flex-start;flex-direction:column}}
 @media(max-width:390px){.quick #plus{display:none}.quick input{font-size:13px}.quick button{padding:9px 5px;font-size:12px}.grid{grid-template-columns:1fr}.tools h2{width:100%}.week strong{font-size:16px}.today{padding:6px}.flex{gap:4px}h2{font-size:15px}}
+
+.rowActions,.replyActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rowActions{align-self:center;justify-content:flex-end}
+.rowActions button{white-space:nowrap;font-size:13px}
+.rowActions .discuss{color:#40536a}
+.finish{color:#08685e;background:#dff5ef;font-weight:600}
+.finish:hover{background:#c9ebe3}
+#subject{font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+#messages{max-height:32dvh;overflow:auto;margin:12px 0 18px}
+#messages article{padding:12px 14px;background:#f3f6f9;border-radius:12px;margin:6px 0}
+#messages p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#messages time{font-size:13px}
+.replyActions{margin:12px 0;justify-content:flex-end}
+@media(max-width:780px){#list .row{flex-wrap:wrap}#list .body{flex:1 1 calc(100% - 40px)}.rowActions{width:100%;justify-content:flex-start;gap:5px}.rowActions button{padding:9px 7px;font-size:12px}.replyActions button{width:100%}}
 </style><link rel="stylesheet" href="/diary-projects.css">
 <main><div class="bar top"><strong>ООО «Кадры 24»</strong><button id="trashBtn">Корзина</button><details><summary>Данные в этом браузере</summary><div>Записи сохраняются только в этом профиле браузера. Перед очисткой данных скачайте копию.<br><button onclick="backup()">Скачать копию</button><button onclick="$('file').click()">Загрузить копию</button><input id="file" type="file" accept=".json" hidden onchange="restore(this)"></div></details></div>
 <nav id="nav"></nav><select id="areas" title="Направление для новых записей" aria-label="Направление для новых записей"></select><header><div class="flex"><button class="mobile" id="menu">☰</button><div><div class="sub" id="date"></div><h1 id="heading"></h1><div id="dayScope" class="muted">Все направления</div></div></div><button class="red" id="add" aria-label="Новая запись"></button></header>
@@ -28,6 +42,13 @@ h1{font-size:28px}.quick svg{color:#0f837c}
 <input class="hide" id="search" placeholder="Поиск по записям раздела" style="margin-bottom:12px"><div class="panel" id="list">Загрузка…</div></main>
 <dialog id="focusProject"><div class="bar"><h2 id="projectName"></h2><button onclick="$('focusProject').close()" aria-label="Закрыть проект">✕</button></div><div id="detailWeek"></div><br><div class="bar"><h2>Вся хронология</h2><button class="red" onclick="newInProject(names.indexOf(focusName),date)">＋ Новая запись</button></div><div id="timeline"></div></dialog>
 <dialog id="trash"><div class="bar"><h2>Корзина</h2><button onclick="$('trash').close()">Закрыть</button></div><div id="trashList"></div></dialog>
+<dialog id="discussion" aria-labelledby="discussionTitle">
+<div class="bar"><h2 id="discussionTitle">Комментарии</h2><button aria-label="Закрыть комментарии" onclick="$('discussion').close()">✕</button></div>
+<h3 id="subject"></h3><div id="messages"></div>
+<form id="reply">
+<label>Новый комментарий<textarea id="message" rows="3" maxlength="4000" placeholder="Что сделано или что нужно уточнить?"></textarea></label>
+<div class="replyActions"><button type="submit" class="outline" id="sendComment">Добавить комментарий</button><button type="submit" class="red" id="finishComment">Добавить и завершить</button></div>
+<div role="alert" id="replyError" class="bad"></div></form></dialog>
 <dialog id="modal"><form id="edit"><div class="bar"><h2 id="caption"></h2><button type="button" id="close" aria-label="Закрыть">✕</button></div><div class="grid">
 <label class="wide">Вопрос или задача<input name="title" required maxlength="250" placeholder="Например, уточнить причины невыходов"></label>
 <label>Направление<select name="area"></select></label><label>Статус<select name="status"><option>Новая</option><option>В работе</option><option>Жду ответа</option><option>Выполнена</option></select></label>
@@ -69,12 +90,12 @@ $('filterDone').hidden=view!==0
 drawProjects();if(!loaded)return
 const countToday=rows.length
 rows.push(...overdue.sort((a,b)=>rank(b)-rank(a)||a.date.localeCompare(b.date)))
-$('list').innerHTML=rows.map((t,index)=>{let i=data.indexOf(t);return (index===countToday?'<h3 class="pastDue">Просрочено · '+overdue.length+'</h3>':'')+'<div class="row '+(special(t)?'special':'')+'"><button aria-label="'+(done(t)?'Вернуть в работу':'Завершить')+'" class="check '+(done(t)?'done':'')+'" onclick="toggle('+i+',this)">'+(done(t)?'✓':'')+'</button><button class="body" onclick="openTask('+i+')"><b>'+badge(t)+(t.priority==='Высокий'?'<span class="bad">! </span>':'')+esc(t.title)+'</b><div class="info"><span><i style="background:'+colors[dirs.indexOf(t.area)]+'"></i> '+esc(t.area)+'</span><span class="tag">'+esc(t.status)+'</span><span class="'+(late(t)?'bad':'')+'">'+(late(t)?'Просрочено · ':'')+(t.date?pretty(t.date):'Без срока')+'</span>'+[t.project,t.owner,t.plan!==''&&t.fact!==''?'Вышло '+t.fact+' из '+t.plan+' · нехватка '+Math.max(0,t.plan-t.fact):''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</div></button></div>'}).join('')||'<div class="blank"><svg width="108" height="84" viewBox="0 0 108 84"><ellipse cx="54" cy="43" rx="51" ry="37" fill="#f3f5fa"/><g transform="rotate(-9 54 42)"><rect x="30" y="12" width="49" height="61" rx="6" fill="#243550"/><rect x="26" y="9" width="49" height="61" rx="6" fill="white" stroke="#9eabc1"/><path d="M40 27h23M40 37h17M40 47h21" stroke="#adbad0" stroke-width="3" stroke-linecap="round"/><path d="M37 5v9M50 5v9M63 5v9" stroke="#243550" stroke-width="3" stroke-linecap="round"/></g><circle cx="76" cy="58" r="15" fill="#0f837c"/><path d="M69 58l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><h2>'+($('search').value||$('filter').value?'Ничего не найдено':view===3?'Нет просроченных задач':view===4?'Здесь будут завершённые дела':view?'Пока нет записей':'На этот день задач нет')+'</h2><p class="muted">Запишите вопрос, поручение или решение в строке выше.</p><button onclick="openTask()">＋ Новая запись</button></div>'
+$('list').innerHTML=rows.map((t,index)=>{let i=data.indexOf(t);return (index===countToday?'<h3 class="pastDue">Просрочено · '+overdue.length+'</h3>':'')+'<div class="row '+(special(t)?'special':'')+'"><button aria-label="'+(done(t)?'Вернуть в работу':'Завершить')+'" class="check '+(done(t)?'done':'')+'" onclick="toggle('+i+',this)">'+(done(t)?'✓':'')+'</button><button class="body" onclick="openTask('+i+')"><b>'+badge(t)+(t.priority==='Высокий'?'<span class="bad">! </span>':'')+esc(t.title)+'</b><div class="info"><span><i style="background:'+colors[dirs.indexOf(t.area)]+'"></i> '+esc(t.area)+'</span><span class="tag">'+esc(t.status)+'</span><span class="'+(late(t)?'bad':'')+'">'+(late(t)?'Просрочено · ':'')+(t.date?pretty(t.date):'Без срока')+'</span>'+[t.project,t.owner,t.plan!==''&&t.fact!==''?'Вышло '+t.fact+' из '+t.plan+' · нехватка '+Math.max(0,t.plan-t.fact):''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</div></button>'+rowActions(t,i)+'</div>'}).join('')||'<div class="blank"><svg width="108" height="84" viewBox="0 0 108 84"><ellipse cx="54" cy="43" rx="51" ry="37" fill="#f3f5fa"/><g transform="rotate(-9 54 42)"><rect x="30" y="12" width="49" height="61" rx="6" fill="#243550"/><rect x="26" y="9" width="49" height="61" rx="6" fill="white" stroke="#9eabc1"/><path d="M40 27h23M40 37h17M40 47h21" stroke="#adbad0" stroke-width="3" stroke-linecap="round"/><path d="M37 5v9M50 5v9M63 5v9" stroke="#243550" stroke-width="3" stroke-linecap="round"/></g><circle cx="76" cy="58" r="15" fill="#0f837c"/><path d="M69 58l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg><h2>'+($('search').value||$('filter').value?'Ничего не найдено':view===3?'Нет просроченных задач':view===4?'Здесь будут завершённые дела':view?'Пока нет записей':'На этот день задач нет')+'</h2><p class="muted">Запишите вопрос, поручение или решение в строке выше.</p><button onclick="openTask()">＋ Новая запись</button></div>'
 }
 function fresh(){return {rev:0,title:board?'':$('line').value.trim(),area:area||dirs[0],status:'Новая',priority:'Обычный',date:view===2?'':view?today():date,owner:'',project:'',plan:'',fact:'',note:'',result:''}}
 function openTask(i){current=data[i]||fresh();$('remove').hidden=!current.rev;for(let [k,v] of Object.entries(current)){let el=$('edit').elements.namedItem(k);if(el)el.value=v}
 $('caption').textContent=current.rev?'Карточка задачи':'Новая запись';$('historyBtn').style.visibility=current.rev?'visible':'hidden';$('hist').textContent=$('err').textContent='';$('modal').showModal();$('modal').scrollTop=0}
-$('historyBtn').onclick=async()=>{let id=current.id;try{let events=(await records()).filter(t=>t.id===id).reverse();if(id!==current.id)return;$('hist').innerHTML=events.map(t=>'<p><b>'+new Date(t.stamp).toLocaleString('ru',{timeZone:'Europe/Moscow'})+' · '+esc(t.status)+'</b><br>'+[t.title,t.area,t.priority,t.date||'Без срока',t.project,t.owner,t.plan!==''?'Заявка '+t.plan:'',t.fact!==''?'Вышло '+t.fact:'',t.note,t.result].filter(Boolean).map(esc).join(' · ')+'</p>').join('');$('hist').scrollIntoView()}catch{$('err').textContent='Не удалось загрузить историю'}}
+$('historyBtn').onclick=async()=>{let id=current.id;try{let events=(await records()).filter(t=>t.id===id).reverse();if(id!==current.id)return;$('hist').innerHTML=events.map(t=>'<p><b>'+new Date(t.stamp).toLocaleString('ru',{timeZone:'Europe/Moscow'})+' · '+esc(t.status)+'</b><br>'+[t.comment,t.title,t.area,t.priority,t.date||'Без срока',t.project,t.owner,t.plan!==''?'Заявка '+t.plan:'',t.fact!==''?'Вышло '+t.fact:'',t.note,t.result].filter(Boolean).map(esc).join(' · ')+'</p>').join('');$('hist').scrollIntoView()}catch{$('err').textContent='Не удалось загрузить историю'}}
 async function refresh(){let n=++seq;try{let a=await getTasks();if(n!==seq)return;data=a.filter(t=>!t.deleted);removed=a.filter(t=>t.deleted);loaded=true;render();$('notice').textContent=''}catch{$('notice').textContent='Не удалось обновить список. Проверьте хранилище браузера.'}}
 async function persist(t,btn,after){btn.disabled=true;let target=$('modal').open?'err':'notice';try{if(!await saveTask(t)){await refresh();$(target).textContent='Запись уже изменена. Откройте её заново.';return}
 after();await refresh()}catch{$(target).textContent='Сохранение не подтверждено. Проверьте свободное место в браузере.'}finally{btn.disabled=false}}
@@ -84,6 +105,40 @@ if(!board&&view===0&&t.date){
   date=t.date;$('filter').value=$('search').value='';render();return
 }
 changeArea(t.area);if(board){if(t.date)date=t.date;render();return}go(done(t)?4:!t.date?2:0);if(t.date&&!done(t)){date=t.date;render()}}
+const drafts=new Map()
+let talking=null
+function thread(t){return versions.filter(v=>v.id===t.id&&v.comment)}
+function rowActions(t,i){
+  const n=thread(t).length
+  return '<div class="rowActions"><button class="outline discuss" onclick="discuss('+i+')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/></svg>'+(n?'Комментарии · '+n:'Комментарий')+'</button><button class="finish" onclick="toggle('+i+',this)">'+(done(t)?'Вернуть в работу':'✓ Завершить')+'</button></div>'
+}
+function discuss(i){
+  talking=data[i]
+  $('subject').textContent=talking.title
+  $('replyError').textContent=''
+  $('message').value=drafts.get(talking.id)||''
+  $('finishComment').hidden=done(talking)
+  $('messages').innerHTML=thread(talking).map(v=>'<article><time>'+new Date(v.stamp).toLocaleString('ru',{timeZone:'Europe/Moscow',dateStyle:'medium',timeStyle:'short'})+' мск</time><p>'+esc(v.comment)+'</p></article>').join('')||'<p class="muted">Комментариев пока нет</p>'
+  $('discussion').showModal()
+  $('messages').scrollTop=$('messages').scrollHeight
+  $('message').focus()
+}
+$('message').oninput=()=>drafts.set(talking.id,$('message').value)
+$('reply').onsubmit=async e=>{
+  e.preventDefault()
+  const comment=$('message').value.trim(),close=e.submitter===$('finishComment')
+  if(!comment){$('replyError').textContent='Введите комментарий';$('message').focus();return}
+  const task=talking
+  $('sendComment').disabled=$('finishComment').disabled=true
+  try{
+    const ok=await saveTask({...task,status:close?'Выполнена':task.status},comment)
+    if(!ok){await refresh();$('replyError').textContent='Задача изменилась. Откройте комментарии заново. Черновик сохранён.';return}
+    drafts.delete(task.id)
+    $('discussion').close()
+    await refresh()
+  }catch{$('replyError').textContent='Не удалось сохранить комментарий. Попробуйте ещё раз.'}
+  finally{$('sendComment').disabled=$('finishComment').disabled=false}
+}
 function toggle(i,b){let t=data[i];persist({...t,status:done(t)?'В работе':'Выполнена'},b,()=>{})}
 $('quick').onsubmit=e=>{e.preventDefault();let t=fresh();if(t.title)persist(t,e.target.querySelector('button'),()=>{$('line').value='';reveal(t)})}
 $('edit').onsubmit=e=>{e.preventDefault();let t={...current,...Object.fromEntries(new FormData(e.target))};if(!t.title.trim())return $('err').textContent='Введите задачу';persist(t,$('save'),()=>{$('modal').close();if(!current.rev&&!board)$('line').value='';if(board||!current.rev||!match(t,view)||view!==0&&area&&area!==t.area)reveal(t)})}
