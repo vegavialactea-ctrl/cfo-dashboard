@@ -1,0 +1,50 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Вход · Кадры 24</title>
+<style id="loginStyle">
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142339}
+main{min-height:100dvh;display:grid;place-items:center;padding:18px}
+form{width:min(410px,100%);background:#fff;border:1px solid #e0e7ee;border-radius:22px;padding:clamp(22px,6vw,38px);box-shadow:0 12px 50px #1836510b}
+header{display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px}strong{background:#107d77;color:white;border-radius:11px;padding:9px 10px}
+h1{font-size:26px;margin:32px 0 25px;letter-spacing:-.7px}label{display:block;font-size:14px;font-weight:550;margin-top:18px}
+input,button{font:inherit;border:1px solid #d5dfe8;padding:13px;border-radius:10px;width:100%;margin-top:7px;background:white;color:inherit}
+input{font-size:16px}input:focus{outline:2px solid #0e887a}button{background:#0b7973;color:white;font-weight:600;cursor:pointer;border:none;margin-top:22px}button:hover{background:#08635e}button:disabled{opacity:.65}
+p{font-size:14px;color:#a51930;margin-bottom:0}p:empty{display:none}
+</style></head>
+<body><main id="gate"><form id="login" method="post"><header><strong>24</strong> Кадры 24</header><h1>Вход в панель управления</h1>
+<label>Логин<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+<button>Войти</button><p id="error" role="alert"></p></form></main>
+<script type="module">
+const packet=__PACKET__
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const form=document.querySelector('#login'),error=document.querySelector('#error'),button=form.querySelector('button')
+const api=crypto.subtle
+function url(text,type){return URL.createObjectURL(new Blob([text],{type}))}
+form.onsubmit=async e=>{
+  e.preventDefault()
+  button.disabled=true;error.textContent='';button.textContent='Проверяем…'
+  try{
+    const input=new TextEncoder().encode(form.elements.username.value.trim()+'\0'+form.elements.password.value)
+    const raw=await api.importKey('raw',input,'PBKDF2',false,['deriveKey'])
+    const wrapping=await api.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(packet.salt),iterations:packet.iterations},raw,{name:'AES-GCM',length:256},false,['decrypt'])
+    const secret=await api.decrypt({name:'AES-GCM',iv:bytes(packet.iv)},wrapping,bytes(packet.wrapped))
+    const rsa=await api.importKey('pkcs8',secret,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt'])
+    const key=await api.importKey('raw',await api.decrypt({name:'RSA-OAEP'},rsa,bytes(packet.key)),'AES-GCM',false,['decrypt'])
+    const bundle=JSON.parse(new TextDecoder().decode(await api.decrypt({name:'AES-GCM',iv:bytes(packet.nonce)},key,bytes(packet.body))))
+    let diary=bundle.diary
+    for(const [name,text] of Object.entries(bundle.files))diary=diary.replace('/'+name,url(text,name.endsWith('.css')?'text/css':'text/javascript'))
+    window.cfoDiaryDocument=diary
+    form.reset()
+    document.querySelector('#gate').remove()
+    document.querySelector('#loginStyle').remove()
+    const style=document.createElement('style');style.textContent=bundle.css;document.head.append(style)
+    const root=document.createElement('div');root.id='root';document.body.append(root)
+    document.title='Кадры 24 · Панель управления'
+    window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+    await import(url(bundle.js,'text/javascript'))
+  }catch{
+    if(!form.isConnected){document.body.textContent='Не удалось загрузить панель. Обновите страницу.';return}
+    error.textContent='Проверьте логин и пароль и повторите попытку.'
+    form.elements.password.value='';form.elements.password.focus()
+  }finally{button.disabled=false;button.textContent='Войти'}
+}
+</script></body></html>

@@ -2107,7 +2107,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 760);
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const renderPage = () => (<>
-{diaryLoaded && <iframe title="Ежедневник Кадры 24" src="/diary.html" style={{display:page==="diary"?"block":"none",width:"100%",height:"calc(100dvh - 76px)",border:0}}/>}
+{diaryLoaded && <iframe title="Ежедневник Кадры 24" srcDoc={window.cfoDiaryDocument} src={window.cfoDiaryDocument ? undefined : "/diary.html"} style={{display:page==="diary"?"block":"none",width:"100%",height:"calc(100dvh - 76px)",border:0}}/>}
 <div style={{display:page==="dashboard"?"block":"none"}}><Dashboard uploadedFiles={uploadedFiles}/></div>
 <div style={{display:page==="planning"?"block":"none"}}><PlanningPage uploadedFiles={uploadedFiles}/></div>
 <div style={{display:page==="strategy"?"block":"none"}}><StrategicPlanning/></div>
@@ -2141,6 +2141,7 @@ export default function App() {
         <header style={{height:48,padding:"0 16px",borderBottom:`1px solid ${T.border}`,display:"flex",alignItems:"center",justifyContent:"space-between",background:T.header,position:"sticky",top:0,zIndex:10,backdropFilter:"blur(12px)",flexShrink:0}}>
           <span style={{fontSize:12,color:T.textMuted}}>{navItems.find(n=>n.key===page)?.label}</span>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
+            {window.cfoDiaryDocument && <button onClick={()=>location.reload()} style={{color:"#0F766E",background:"#E2F5F1",padding:"7px 10px",fontSize:13}}>Выйти</button>}
             <button style={{...iconBtn,position:"relative"}}><Bell size={13}/></button>
             <div style={{display:"flex",alignItems:"center",gap:7}}>
               <div style={{width:26,height:26,borderRadius:6,background:`linear-gradient(135deg,${T.accent},#0F766E)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,color:"#fff"}}>БИ</div>
