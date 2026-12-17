@@ -2091,12 +2091,23 @@ const StrategicPage = ({sharedPlan}) => {
 };
 
 
-const navItems = [{key:"dashboard",label:"Дашборд",icon:Home},{key:"planning",label:"Планирование",icon:Target},{key:"strategy",label:"Стратегические цели",icon:Zap},{key:"debtors",label:"Дебиторка",icon:Receipt},{key:"upload",label:"Загрузка",icon:Upload},{key:"settings",label:"Настройки",icon:Settings}];
+const navItems = [{key:"dashboard",label:"Дашборд",icon:Home},{key:"diary",label:"Ежедневник",icon:BookOpen},{key:"planning",label:"Планирование",icon:Target},{key:"strategy",label:"Стратегические цели",icon:Zap},{key:"debtors",label:"Дебиторка",icon:Receipt},{key:"upload",label:"Загрузка",icon:Upload},{key:"settings",label:"Настройки",icon:Settings}];
 export default function App() {
-  const [page, setPage] = useState("dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [page, setPage] = useState(() => location.hash === "#diary" ? "diary" : "dashboard");
+  const [diaryLoaded, setDiaryLoaded] = useState(page === "diary");
+  const navigate = key => {
+    if (key === "diary") {
+      setDiaryLoaded(true);
+      if (window.innerWidth < 760) setSidebarOpen(false);
+    }
+    if (key === "diary" || location.hash === "#diary")
+      history.replaceState(null, "", location.pathname + location.search + (key === "diary" ? "#diary" : ""));
+    setPage(key);
+  };
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 760);
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const renderPage = () => (<>
+{diaryLoaded && <iframe title="Ежедневник Кадры 24" src="/diary.html" style={{display:page==="diary"?"block":"none",width:"100%",height:"calc(100dvh - 76px)",border:0}}/>}
 <div style={{display:page==="dashboard"?"block":"none"}}><Dashboard uploadedFiles={uploadedFiles}/></div>
 <div style={{display:page==="planning"?"block":"none"}}><PlanningPage uploadedFiles={uploadedFiles}/></div>
 <div style={{display:page==="strategy"?"block":"none"}}><StrategicPlanning/></div>
@@ -2119,7 +2130,7 @@ export default function App() {
           {sidebarOpen&&<div><div style={{fontSize:13,fontWeight:700,color:"#F1F5F9"}}>FinAnalytics</div><div style={{fontSize:9,color:"#64748B",letterSpacing:"0.06em",textTransform:"uppercase"}}>CEO Platform</div></div>}</div>
         <nav style={{flex:1,padding:"10px 5px"}}>
           {navItems.map(item=>{const isA=page===item.key;return(
-            <button key={item.key} onClick={()=>setPage(item.key)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:sidebarOpen?"8px 12px":"8px",justifyContent:sidebarOpen?"flex-start":"center",
+            <button key={item.key} title={item.label} aria-label={item.label} onClick={()=>navigate(item.key)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:sidebarOpen?"8px 12px":"8px",justifyContent:sidebarOpen?"flex-start":"center",
               background:isA?"rgba(14,165,164,0.15)":"transparent",border:isA?"1px solid rgba(14,165,164,0.25)":"1px solid transparent",borderRadius:8,cursor:"pointer",marginBottom:2,transition:"all 0.2s",color:isA?T.accentLight:"#94A3B8"}}>
               <item.icon size={15}/>{sidebarOpen&&<span style={{fontSize:12,fontWeight:isA?600:400}}>{item.label}</span>}</button>);})}
           {sidebarOpen&&uploadedFiles.length>0&&(<div style={{margin:"10px 5px 0",padding:"9px 11px",background:"rgba(14,165,164,0.08)",border:"1px solid rgba(14,165,164,0.15)",borderRadius:8}}>
