@@ -41,7 +41,7 @@ async function getTasks(){
 }
 async function backup(){
   try{
-    const blob=new Blob([JSON.stringify({kadry24:1,events:await records()})],{type:'application/json'})
+    const blob=new Blob([JSON.stringify({kadry24:1,events:await records(),orders:readOrders()})],{type:'application/json'})
     const link=document.createElement('a')
     link.href=URL.createObjectURL(blob)
     link.download='Кадры24-'+today()+'.json'
@@ -53,7 +53,7 @@ async function restore(input){
   try{
     const file=input.files[0]
     if(!file)return
-    const {kadry24,events}=JSON.parse(await file.text())
+    const {kadry24,events,orders={}}=JSON.parse(await file.text())
     const keys=Object.keys(fresh()).concat(['id','stamp'])
     if(kadry24!==1||!Array.isArray(events)||!events.every(t=>
       Object.keys(t).every(k=>keys.includes(k)||(k==='deleted'&&t.deleted===true)||(k==='comment'&&typeof t.comment==='string'&&t.comment.length<=4000))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
@@ -61,8 +61,101 @@ async function restore(input){
     ))throw Error()
     if(!confirm('Добавить записи из копии? Версий в файле: '+events.length+'. Текущие записи сохранятся.'))return
     if(!await commit(events,true))return alert('В копии есть несовместимые версии. Данные не изменены.')
+    if(validOrders(orders))writeOrders({...orders,...readOrders()})
     await refresh()
     if(data.length)reveal(data[0])
   }catch{alert('Не удалось восстановить копию. Выберите файл JSON из ежедневника.')}
   finally{input.value=''}
 }
+
+const orderKey='k24.dayOrders.v1'
+let moving=null,anchor=null,afterAnchor=false
+const dayList=document.getElementById('list')
+function validOrders(obj){
+  return obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,ids])=>
+    /^(overdue|\d{4}-\d{2}-\d{2})$/.test(k)&&Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)))
+}
+function readOrders(){
+  try{const o=JSON.parse(localStorage.getItem(orderKey));if(validOrders(o))return o}catch{}
+  return {}
+}
+function writeOrders(o){localStorage.setItem(orderKey,JSON.stringify(o))}
+function arrangeDay(tasks,group){
+  const pos=new Map((readOrders()[group]||[]).map((id,i)=>[id,i]))
+  return tasks.sort((a,b)=>(pos.get(a.id)??Infinity)-(pos.get(b.id)??Infinity)||
+    Number(done(a))-Number(done(b))||rank(b)-rank(a)||a.date.localeCompare(b.date))
+}
+function rowStart(t,group){
+  const cls=special(t)?'special':''
+  if(view!==0||board)return '<div class="row '+cls+'">'
+  return '<div class="row sortable '+cls+'" draggable="true" data-group="'+group+'" data-id="'+esc(t.id)+'"><button class="grip" title="Перетащите вверх или вниз · Alt + ↑ / ↓" aria-label="Переместить задачу" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">⠿</button>'
+}
+function siblings(row){
+  return Array.from(dayList.querySelectorAll('.sortable')).filter(el=>el.dataset.group===row.dataset.group)
+}
+function reorder(row,target,after){
+  const group=row.dataset.group
+  const visible=siblings(row).map(el=>el.dataset.id)
+  const from=visible.indexOf(row.dataset.id)
+  if(from<0||row===target||!visible.includes(target.dataset.id))return
+  const subset=new Set(visible)
+  visible.splice(from,1)
+  visible.splice(visible.indexOf(target.dataset.id)+Number(after),0,row.dataset.id)
+  const full=arrangeDay(data.filter(t=>group==='overdue'?late(t):t.date===group),group)
+  let n=0
+  const ids=full.map(t=>subset.has(t.id)?visible[n++]:t.id)
+  try{
+    writeOrders({...readOrders(),[group]:ids})
+    render()
+  }catch{$('notice').textContent='Не удалось сохранить порядок. Проверьте свободное место в браузере.'}
+}
+function unmark(){
+  anchor?.classList.remove('insertBefore','insertAfter')
+  anchor=null
+}
+function endMove(){
+  moving?.classList.remove('dragging')
+  moving=null
+  unmark()
+}
+let blocked=false
+dayList.addEventListener('mousedown',e=>{blocked=e.button!==0||!!e.target.closest('.rowActions,.check')})
+dayList.addEventListener('dragstart',e=>{
+  const row=e.target.closest('.sortable')
+  if(!row||blocked){e.preventDefault();return}
+  moving=row
+  e.dataTransfer.effectAllowed='move'
+  e.dataTransfer.setData('text/plain','Задача')
+  requestAnimationFrame(()=>{if(moving===row)row.classList.add('dragging')})
+})
+dayList.addEventListener('dragover',e=>{
+  if(!moving)return
+  const row=e.target.closest('.sortable')
+  unmark()
+  if(!row||row===moving||row.dataset.group!==moving.dataset.group)return
+  e.preventDefault()
+  e.dataTransfer.dropEffect='move'
+  const box=row.getBoundingClientRect()
+  const offset=e.clientY-box.top-box.height/2
+  afterAnchor=Math.abs(offset)<box.height*.16?!!(moving.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING):offset>0
+  anchor=row
+  row.classList.add(afterAnchor?'insertAfter':'insertBefore')
+})
+dayList.addEventListener('drop',e=>{
+  if(!moving)return
+  e.preventDefault()
+  const source=moving,target=anchor
+  endMove()
+  if(target&&target===e.target.closest('.sortable'))reorder(source,target,afterAnchor)
+})
+dayList.addEventListener('dragend',endMove)
+dayList.addEventListener('dragleave',e=>{if(!dayList.contains(e.relatedTarget))unmark()})
+dayList.addEventListener('keydown',e=>{
+  if(!e.altKey||!e.target.closest('.grip')||!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  const row=e.target.closest('.sortable'),all=siblings(row),down=e.key==='ArrowDown'
+  const target=all[all.indexOf(row)+(down?1:-1)]
+  if(!target)return
+  reorder(row,target,down)
+  dayList.querySelector('[data-id="'+row.dataset.id+'"] .grip')?.focus()
+})
