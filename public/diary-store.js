@@ -86,7 +86,7 @@ function arrangeDay(tasks,group){
     Number(done(a))-Number(done(b))||rank(b)-rank(a)||a.date.localeCompare(b.date))
 }
 function rowStart(t,group){
-  const cls=special(t)?'special':''
+  const cls=special(t)?'special':view===0&&!board&&t.area==='Прочее'?'miscDay':''
   if(view!==0||board)return '<div class="row '+cls+'">'
   return '<div class="row sortable '+cls+'" draggable="true" data-group="'+group+'" data-id="'+esc(t.id)+'"><button class="grip" title="Перетащите вверх или вниз · Alt + ↑ / ↓" aria-label="Переместить задачу" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">⠿</button>'
 }
