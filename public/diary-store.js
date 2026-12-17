@@ -35,7 +35,8 @@ async function saveTask(t){
 }
 async function getTasks(){
   const latest=new Map()
-  for(const t of await records())latest.set(t.id,t)
+  versions=(await records()).map(normalize)
+  for(const t of versions)latest.set(t.id,t)
   return [...latest.values()].sort((a,b)=>b.stamp.localeCompare(a.stamp))
 }
 async function backup(){
@@ -55,13 +56,13 @@ async function restore(input){
     const {kadry24,events}=JSON.parse(await file.text())
     const keys=Object.keys(fresh()).concat(['id','stamp'])
     if(kadry24!==1||!Array.isArray(events)||!events.every(t=>
-      Object.keys(t).length===keys.length&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
-      /^[a-f0-9-]{36}$/.test(t.id)&&dirs.includes(t.area)&&(!t.date||/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isFinite(+day(t.date)))&&Number.isFinite(Date.parse(t.stamp))
+      (Object.keys(t).length===keys.length||(t.deleted===true&&Object.keys(t).length===keys.length+1))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
+      /^[a-f0-9-]{36}$/.test(t.id)&&[...dirs,...oldAreas].includes(t.area)&&(!t.date||/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isFinite(+day(t.date)))&&Number.isFinite(Date.parse(t.stamp))
     ))throw Error()
     if(!confirm('Добавить записи из копии? Версий в файле: '+events.length+'. Текущие записи сохранятся.'))return
     if(!await commit(events,true))return alert('В копии есть несовместимые версии. Данные не изменены.')
     await refresh()
-    go(1)
+    if(data.length)reveal(data[0])
   }catch{alert('Не удалось восстановить копию. Выберите файл JSON из ежедневника.')}
   finally{input.value=''}
 }

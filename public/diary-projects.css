@@ -1,0 +1,38 @@
+#projects{margin:18px 0}
+#projects .bar,#focusProject .bar{flex-wrap:wrap}
+.pcontrols{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+.pcontrols input{width:auto;max-width:100%;font-size:14px;padding:8px}
+.pcontrols button,.outline{background:white;border:1px solid #dce3eb}
+.pcontrols button:hover,.outline:hover{background:#e5f6f3}
+.pcontrols b{margin-right:auto;font-size:16px}
+.sheet{max-height:62vh;overflow:auto;background:white;border-radius:14px;border:1px solid #dbe3eb}
+.sheet table{width:100%;table-layout:fixed;border-spacing:0;min-width:910px;text-align:left;font-size:14px}
+.sheet th,.sheet td{border-bottom:1px solid #e6ebf0;border-right:1px solid #e6ebf0;padding:4px;vertical-align:top}
+.sheet th{background:#f8fafc;position:sticky;left:0;z-index:1;width:206px}
+.sheet thead th{top:0;z-index:2;text-align:center;padding:10px 4px;color:#516278;width:auto}
+.sheet thead th:first-child{z-index:3;width:206px;text-align:left;padding-left:13px}
+.sheet .currentDay{background:#e1f6f1;color:#07695e}
+.sheet tr:hover td,.sheet tr:hover th{background:#f1f8fa}
+.sheet button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;padding:7px;line-height:1.35;border-radius:6px}
+.sheet th button{font-weight:600;min-height:38px}
+.sheet .emptyCell{text-align:center;color:#8b9bad;min-height:36px;font-size:17px}
+.sheet .emptyCell:hover{background:#d6f1ed;color:#0f766e}
+.sheet .taskCard,.taskCard{background:#e8f0fd;color:#234e8a;margin:2px 0;font-size:13px}
+.taskCard small{display:block;color:inherit;margin-top:3px;font-size:12px}
+.sheet .finished,.finished{background:#e3f5ec;color:#166347}
+.sheet .delayed,.delayed{background:#fff0eb;color:#ad4328}
+#focusProject{width:min(1100px,97vw);max-width:98vw}
+#focusProject .sheet{max-height:42vh}
+#focusProject table{min-width:790px}
+#focusProject thead th:first-child{width:auto;text-align:center;padding-left:4px}
+#focusProject h2{overflow-wrap:anywhere;max-width:85%}
+#timeline{margin-top:14px}
+.event{display:grid;grid-template-columns:125px 1fr;gap:10px;text-align:left;border-top:1px solid #e6ebef;width:100%;border-radius:0;padding:13px 4px;line-height:1.45;overflow-wrap:anywhere}
+.event small{display:block;white-space:pre-wrap;margin-top:4px}
+#remove{color:#bd2937;background:#fff0ef}
+#edit>.bar{flex-wrap:wrap}
+#projectQuery{max-width:290px}
+#projectHint{line-height:1.5;margin:8px 0}
+#projectName{font-weight:600}
+#trash{margin:0 0 12px}
+@media(max-width:600px){.sheet thead th:first-child,.sheet th{width:135px}.sheet table{min-width:830px}.sheet button{font-size:13px}.event{grid-template-columns:1fr;gap:2px}.pcontrols b{width:100%}#projectQuery{max-width:100%}.pcontrols{gap:4px}.pcontrols input{max-width:135px}.sheet{max-height:68vh}}
