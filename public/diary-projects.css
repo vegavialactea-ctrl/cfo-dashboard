@@ -36,3 +36,12 @@
 #projectName{font-weight:600}
 #trash{margin:0 0 12px}
 @media(max-width:600px){.sheet thead th:first-child,.sheet th{width:135px}.sheet table{min-width:830px}.sheet button{font-size:13px}.event{grid-template-columns:1fr;gap:2px}.pcontrols b{width:100%}#projectQuery{max-width:100%}.pcontrols{gap:4px}.pcontrols input{max-width:135px}.sheet{max-height:68vh}}
+#dayScope{margin-top:5px}
+.pastDue{margin:0;padding:14px 18px;font-size:15px;color:#a52a35;background:#faf5f5;border-top:1px solid #f1d8da}
+.row.special,.sheet .taskCard.special,.event.special{background:#fff0f1;box-shadow:inset 4px 0 #d51f36;color:#a41025}
+.row.special:hover,.sheet .taskCard.special:hover,.event.special:hover{background:#ffe3e6}
+.special .body,.special .info,.special small{color:#a41025}
+.special .tag{background:#ffdade}
+.priorityBadge{display:inline-block;background:#c01830;color:white;padding:3px 6px;border-radius:5px;font-weight:700;font-size:11px;vertical-align:middle;line-height:1.35;max-width:100%}
+.event.special{padding-left:12px}
+select[name=priority]:has(option:last-child:checked){color:#ad1026;background:#fff0f1;border-color:#dc5562}

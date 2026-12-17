@@ -46,7 +46,7 @@ function drawWeek(id,rows,detail){
     const index=names.indexOf(n),items=tasks.filter(t=>projectOf(t)===n)
     const label=detail?'':'<th><button onclick="showProject('+index+')">'+esc(n)+' <em>'+ (items.length||'')+'</em></button></th>'
     return '<tr>'+label+days.map(d=>{
-      const cards=items.filter(t=>t.date===d).map(t=>'<button class="taskCard '+(done(t)?'finished':late(t)?'delayed':'')+'" onclick="openTask('+data.indexOf(t)+')">'+esc(t.title)+'<small>'+(done(t)?'✓ ':late(t)?'Просрочено · ':'')+esc(t.status)+'</small></button>').join('')
+      const cards=items.filter(t=>t.date===d).map(t=>'<button class="taskCard '+(special(t)?'special ':'')+(done(t)?'finished':late(t)?'delayed':'')+'" onclick="openTask('+data.indexOf(t)+')">'+badge(t)+esc(t.title)+'<small>'+(done(t)?'✓ ':late(t)?'Просрочено · ':'')+esc(t.status)+'</small></button>').join('')
       return '<td class="'+(d===today()?'currentDay':'')+'">'+cards+'<button class="emptyCell" aria-label="Добавить · '+esc(n)+' · '+d+'" onclick="newInProject('+index+',\''+d+'\')">＋</button></td>'
     }).join('')+'</tr>'
   }).join('')
@@ -77,7 +77,7 @@ function drawFocus(){
     events.push({t,link:t})
   }
   events.sort((a,b)=>(a.t.date||'z').localeCompare(b.t.date||'z')||a.t.stamp.localeCompare(b.t.stamp))
-  $('timeline').innerHTML=events.map(({t,link,move})=>'<button class="event" onclick="openTask('+data.indexOf(link)+')"><span>'+(t.date?fmt(t.date,{day:'numeric',month:'short',year:'numeric'}):'Без срока')+'<small>'+(move||esc(t.status))+'</small></span><span><b>'+esc(t.title)+'</b><small>'+[t.owner,t.note,t.result].filter(Boolean).map(esc).join('<br>')+'</small></span></button>').join('')||'<p class="muted">Нажмите «＋» в нужном дне, чтобы добавить первую запись.</p>'
+  $('timeline').innerHTML=events.map(({t,link,move})=>'<button class="event '+(special(t)?'special':'')+'" onclick="openTask('+data.indexOf(link)+')"><span>'+(t.date?fmt(t.date,{day:'numeric',month:'short',year:'numeric'}):'Без срока')+'<small>'+(move||esc(t.status))+'</small></span><span><b>'+badge(t)+esc(t.title)+'</b><small>'+[t.owner,t.note,t.result].filter(Boolean).map(esc).join('<br>')+'</small></span></button>').join('')||'<p class="muted">Нажмите «＋» в нужном дне, чтобы добавить первую запись.</p>'
 }
 function newInProject(i,d){
   openTask()
