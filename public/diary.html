@@ -39,6 +39,8 @@ h1{font-size:28px}.quick svg{color:#0f837c}
 .insertBefore::before,.insertAfter::after{content:"";position:absolute;height:3px;left:2px;right:2px;background:#0d9488;border-radius:4px;pointer-events:none}
 .insertBefore::before{top:0}.insertAfter::after{bottom:0}
 @media(max-width:780px){#list .sortable .body{flex-basis:calc(100% - 78px)}}
+#resetDayOrder{color:#08685e;background:#e1f4f1}
+.tools>.flex{flex-wrap:wrap}
 </style><link rel="stylesheet" href="/diary-projects.css">
 <main><div class="bar top"><strong>ООО «Кадры 24»</strong><button id="trashBtn">Корзина</button><details><summary>Данные в этом браузере</summary><div>Записи сохраняются только в этом профиле браузера. Перед очисткой данных скачайте копию.<br><button onclick="backup()">Скачать копию</button><button onclick="$('file').click()">Загрузить копию</button><input id="file" type="file" accept=".json" hidden onchange="restore(this)"></div></details></div>
 <nav id="nav"></nav><select id="areas" title="Направление для новых записей" aria-label="Направление для новых записей"></select><header><div class="flex"><button class="mobile" id="menu">☰</button><div><div class="sub" id="date"></div><h1 id="heading"></h1><div id="dayScope" class="muted">Все направления</div></div></div><button class="red" id="add" aria-label="Новая запись"></button></header>
@@ -49,7 +51,7 @@ h1{font-size:28px}.quick svg{color:#0f837c}
 <div id="overview"></div></div>
 <section id="calendar"><div class="bar"><h2 id="month"></h2><div class="flex"><button class="today" id="now">Сегодня</button><button id="prev" aria-label="Предыдущая неделя">❮</button><button id="next" aria-label="Следующая неделя">❯</button></div></div><div class="week" id="week"></div></section>
 <form class="quick" id="quick"><span id="plus"></span><input id="line" required maxlength="250" placeholder="Что нужно отработать?" aria-label="Быстрая запись"><button title="Сохранить запись">Добавить</button></form>
-<div id="notice" role="alert"></div><div class="bar tools"><h2 id="count"></h2><div class="flex"><button id="find" aria-label="Поиск"></button><select id="filter" aria-label="Статус"><option value="">Все статусы</option><option>Новая</option><option>В работе</option><option>Жду ответа</option><option id="filterDone">Выполнена</option></select></div></div>
+<div id="notice" role="alert"></div><div class="bar tools"><h2 id="count"></h2><div class="flex"><button id="resetDayOrder" hidden title="Вернуть порядок по направлениям на выбранную дату">По направлениям</button><button id="find" aria-label="Поиск"></button><select id="filter" aria-label="Статус"><option value="">Все статусы</option><option>Новая</option><option>В работе</option><option>Жду ответа</option><option id="filterDone">Выполнена</option></select></div></div>
 <input class="hide" id="search" placeholder="Поиск по записям раздела" style="margin-bottom:12px"><div class="panel" id="list">Загрузка…</div></main>
 <dialog id="focusProject"><div class="bar"><h2 id="projectName"></h2><button onclick="$('focusProject').close()" aria-label="Закрыть проект">✕</button></div><div id="detailWeek"></div><br><div class="bar"><h2>Вся хронология</h2><button class="red" onclick="newInProject(names.indexOf(focusName),date)">＋ Новая запись</button></div><div id="timeline"></div></dialog>
 <dialog id="trash"><div class="bar"><h2>Корзина</h2><button onclick="$('trash').close()">Закрыть</button></div><div id="trashList"></div></dialog>
@@ -97,6 +99,7 @@ const overdue=view===0&&date===today()?allRows.filter(late):[]
 if(view!==4)rows.sort((a,b)=>Number(done(a))-Number(done(b))||rank(b)-rank(a)||Number(!!late(b))-Number(!!late(a))||(a.date||'z').localeCompare(b.date||'z'))
 $('count').textContent=(view===0?'План на день':'Записи')+' · '+rows.length
 $('dayScope').hidden=board||view!==0
+$('resetDayOrder').hidden=board||view!==0||!readOrders()[date]?.length
 $('filterDone').hidden=view!==0
 drawProjects();if(!loaded)return
 const countToday=rows.length

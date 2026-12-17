@@ -80,10 +80,32 @@ function readOrders(){
   return {}
 }
 function writeOrders(o){localStorage.setItem(orderKey,JSON.stringify(o))}
+const dayAreas=['Проекты','Прочее','Бухгалтерия','Подбор персонала']
 function arrangeDay(tasks,group){
-  const pos=new Map((readOrders()[group]||[]).map((id,i)=>[id,i]))
-  return tasks.sort((a,b)=>(pos.get(a.id)??Infinity)-(pos.get(b.id)??Infinity)||
-    Number(done(a))-Number(done(b))||rank(b)-rank(a)||a.date.localeCompare(b.date))
+  const areaRank=t=>dayAreas.indexOf(t.area)
+  const saved=readOrders()[group]||[]
+  const byId=new Map(tasks.map(t=>[t.id,t]))
+  const ordered=[]
+  for(const id of saved){
+    if(byId.has(id))ordered.push(byId.get(id))
+    byId.delete(id)
+  }
+  // Keep the relative order of manually positioned rows, including across sections.
+  for(const area of dayAreas){
+    const additions=[...byId.values()].filter(t=>t.area===area).sort((a,b)=>
+      Number(done(a))-Number(done(b))||rank(b)-rank(a)||a.date.localeCompare(b.date))
+    if(!additions.length)continue
+    let at=ordered.map(t=>t.area).lastIndexOf(area)+1
+    if(!at)at=ordered.findIndex(t=>areaRank(t)>dayAreas.indexOf(area))
+    ordered.splice(at<0?ordered.length:at,0,...additions)
+  }
+  return ordered
+}
+document.getElementById('resetDayOrder').onclick=()=>{
+  if(!confirm('Сгруппировать задачи выбранного дня по направлениям? Ручной порядок за этот день будет сброшен.'))return
+  const orders=readOrders()
+  delete orders[date]
+  try{writeOrders(orders);render()}catch{$('notice').textContent='Не удалось сбросить порядок задач.'}
 }
 function rowStart(t,group){
   const cls=special(t)?'special':view===0&&!board&&t.area==='Прочее'?'miscDay':''
