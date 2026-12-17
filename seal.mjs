@@ -15,6 +15,11 @@ export function seal(){
   const html=readFileSync('signin.html','utf8').replace('__PACKET__',JSON.stringify(packet))
   rmSync('dist',{recursive:true})
   mkdirSync('dist')
+  // Replace earlier public bundles retained by the static host.
+  mkdirSync('dist/assets')
+  for(const name of ['diary-projects.js','diary-store.js','assets/index-B7iPx3M0.js','assets/index-TbbNuOPy.js']){
+    writeFileSync('dist/'+name,'/* Sign in through the main page. */')
+  }
   writeFileSync('dist/index.html',html)
   writeFileSync('dist/diary.html','<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/#diary"><a href="/#diary">Войти в ежедневник</a>')
 }
