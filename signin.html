@@ -32,6 +32,17 @@ form.onsubmit=async e=>{
     const bundle=JSON.parse(new TextDecoder().decode(await api.decrypt({name:'AES-GCM',iv:bytes(packet.nonce)},key,bytes(packet.body))))
     let diary=bundle.diary
     for(const [name,text] of Object.entries(bundle.files))diary=diary.replace('/'+name,url(text,name.endsWith('.css')?'text/css':'text/javascript'))
+    window.readAppleReminders=async()=>{
+      const reply=await fetch('http://127.0.0.1:42726/reminders',{
+        headers:{'X-Kadry-Diary':'1'},credentials:'omit',cache:'no-store',
+        redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)
+      })
+      if(!reply.ok)throw new Error('reminders-'+reply.status)
+      const msg=await reply.json()
+      const aes=await api.importKey('raw',await api.decrypt({name:'RSA-OAEP'},rsa,bytes(msg.key)),'AES-GCM',false,['decrypt'])
+      const data=bytes(msg.body)
+      return JSON.parse(new TextDecoder().decode(await api.decrypt({name:'AES-GCM',iv:data.slice(0,12)},aes,data.slice(12))))
+    }
     window.cfoDiaryDocument=diary
     form.reset()
     document.querySelector('#gate').remove()

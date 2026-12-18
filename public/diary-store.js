@@ -56,7 +56,7 @@ async function restore(input){
     const {kadry24,events,orders={}}=JSON.parse(await file.text())
     const keys=Object.keys(fresh()).concat(['id','stamp'])
     if(kadry24!==1||!Array.isArray(events)||!events.every(t=>
-      Object.keys(t).every(k=>keys.includes(k)||(k==='deleted'&&t.deleted===true)||(k==='comment'&&typeof t.comment==='string'&&t.comment.length<=4000))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
+      Object.keys(t).every(k=>keys.includes(k)||(k==='apple'&&validApple(t.apple))||(k==='appleTime'&&typeof t.appleTime==='string'&&validClock(t.appleTime))||(k==='deleted'&&t.deleted===true)||(k==='comment'&&typeof t.comment==='string'&&t.comment.length<=4000))&&keys.every(k=>k==='rev'?Number.isSafeInteger(t.rev)&&t.rev>0:typeof t[k]==='string')&&
       /^[a-f0-9-]{36}$/.test(t.id)&&[...dirs,...oldAreas].includes(t.area)&&(!t.date||/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isFinite(+day(t.date)))&&Number.isFinite(Date.parse(t.stamp))
     ))throw Error()
     if(!confirm('Добавить записи из копии? Версий в файле: '+events.length+'. Текущие записи сохранятся.'))return
@@ -181,3 +181,77 @@ dayList.addEventListener('keydown',e=>{
   reorder(row,target,down)
   dayList.querySelector('[data-id="'+row.dataset.id+'"] .grip')?.focus()
 })
+
+const validClock=s=>s===''||/^([01]\d|2[0-3]):[0-5]\d$/.test(s)
+function validApple(source){
+  return source&&['title','note','date','priority','appleTime'].every(k=>typeof source[k]==='string')&&
+    validClock(source.appleTime)&&(!source.date||/^\d{4}-\d{2}-\d{2}$/.test(source.date)&&Number.isFinite(+day(source.date)))
+}
+function fromReminder(item,old){
+  const source={title:item.title.trim()||'Без названия',note:item.note,date:item.date,appleTime:item.time,
+    priority:item.priority>0&&item.priority<5?'Высокий':'Обычный'}
+  if(!validApple(source))throw Error('format')
+  if(old){
+    if(old.deleted||done(old)||!old.apple)return
+    const {comment,...task}=old
+    if(Object.keys(source).every(k=>old.apple[k]===source[k]))return
+    for(const k of Object.keys(source)){
+      if(old[k]===old.apple[k]&&(k!=='appleTime'||old.date===old.apple.date))task[k]=source[k]
+    }
+    return {...task,apple:source}
+  }
+  return {...fresh(),...source,area:'Прочее',project:'',apple:source}
+}
+let importingApple=false
+const appleStatus=document.getElementById('appleStatus')
+async function syncApple(manual=false){
+  if(importingApple||!loaded||moving||document.hidden||document.querySelector('dialog[open]'))return
+  const control=$('appleSync')
+  importingApple=true;control.disabled=true
+  control.textContent='↻ Загрузка…'
+  try{
+    const rows=await parent.readAppleReminders()
+    const previous=new Map((await records()).map(t=>[t.id,t]))
+    const updates=[],seen=new Set()
+    let added=0
+    for(const item of rows){
+      if(!/^[a-f0-9]{32}$/.test(item.key)||seen.has(item.key))continue
+      seen.add(item.key)
+      const id=item.key.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')
+      const old=previous.get(id),task=fromReminder(item,old)
+      if(!task)continue
+      if(!old)added++
+      updates.push({...task,id,rev:task.rev+1,stamp:new Date().toISOString()})
+    }
+    if(updates.length){
+      if(!await commit(updates))throw Error('conflict')
+      await refresh()
+    }
+    const now=new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})
+    control.title='Последняя проверка в '+now+' мск. Нажмите для обновления.'
+    control.textContent='↻ Напоминания · '+now
+    if(manual||updates.length){
+      appleStatus.textContent='Напоминания · добавлено в «Прочее» — '+added+', обновлено — '+(updates.length-added)+'. Активных в Apple — '+rows.length+'. '
+      const link=document.createElement('button')
+      link.textContent='Открыть «Прочее»'
+      link.onclick=()=>{changeArea('Прочее');go(1)}
+      appleStatus.append(link);appleStatus.hidden=false
+    }else if(appleStatus.dataset.failure)appleStatus.hidden=true
+    delete appleStatus.dataset.failure
+  }catch(e){
+    control.textContent='↻ Напоминания'
+    appleStatus.dataset.failure='yes'
+    appleStatus.hidden=false
+    appleStatus.textContent=({'reminders-401':'На Mac разрешите «Кадры 24» доступ к «Напоминаниям» в настройках конфиденциальности.',
+      'reminders-409':'На Mac нет подключённых списков. Проверьте «Напоминания» в iCloud.',
+      conflict:'Записи изменились. Повторите синхронизацию.'})[e.message]||
+      'Не удалось получить напоминания. Проверьте, что на Mac запущено «К24», и разрешите браузеру доступ к локальной сети. Нажмите «Напоминания» для повтора.'
+  }finally{importingApple=false;control.disabled=false}
+}
+function startReminders(){
+  $('appleSync').onclick=()=>syncApple(true)
+  if(!/Macintosh/.test(navigator.userAgent)||navigator.maxTouchPoints>1||!parent.readAppleReminders){$('appleSync').hidden=true;return}
+  syncApple()
+  setInterval(()=>syncApple(),120000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncApple()})
+}
